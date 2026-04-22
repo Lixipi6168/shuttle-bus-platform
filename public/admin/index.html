@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>通勤班车管理平台</title>
+  <link rel="stylesheet" href="https://unpkg.com/element-plus@2.3.14/dist/index.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://unpkg.com/vue@3.3.4/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/element-plus@2.3.14/dist/index.full.js"></script>
+  <script src="https://unpkg.com/axios@1.5.0/dist/axios.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <el-container class="main-container">
+      <!-- 侧边栏 -->
+      <el-aside width="220px" class="sidebar">
+        <div class="logo">
+          <el-icon size="32"><van /></el-icon>
+          <span>班车管家</span>
+        </div>
+        <el-menu
+          :default-active="activeMenu"
+          class="el-menu-vertical"
+          background-color="#304156"
+          text-color="#bfcbd9"
+          active-text-color="#409EFF"
+          @select="handleMenuSelect"
+        >
+          <el-menu-item index="dashboard">
+            <el-icon><odometer /></el-icon>
+            <span>数据概览</span>
+          </el-menu-item>
+          
+          <el-sub-menu index="enterprise">
+            <template #title>
+              <el-icon><office-building /></el-icon>
+              <span>企业管理</span>
+            </template>
+            <el-menu-item index="companies">企业列表</el-menu-item>
+            <el-menu-item index="routes">线路管理</el-menu-item>
+            <el-menu-item index="bookings">预订管理</el-menu-item>
+          </el-sub-menu>
+          
+          <el-sub-menu index="tour">
+            <template #title>
+              <el-icon><guide /></el-icon>
+              <span>旅游包车</span>
+            </template>
+            <el-menu-item index="tours">订单列表</el-menu-item>
+            <el-menu-item index="tour-stats">数据统计</el-menu-item>
+          </el-sub-menu>
+          
+          <el-sub-menu index="fleet">
+            <template #title>
+              <el-icon><van /></el-icon>
+              <span>车队管理</span>
+            </template>
+            <el-menu-item index="vehicles">车辆管理</el-menu-item>
+            <el-menu-item index="drivers">司机管理</el-menu-item>
+          </el-sub-menu>
+          
+          <el-menu-item index="settings">
+            <el-icon><setting /></el-icon>
+            <span>系统设置</span>
+          </el-menu-item>
+        </el-menu>
+      </el-aside>
+
+      <!-- 主内容区 -->
+      <el-container>
+        <!-- 顶部导航 -->
+        <el-header class="header">
+          <div class="header-left">
+            <el-breadcrumb separator="/">
+              <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+              <el-breadcrumb-item>{{ pageTitle }}</el-breadcrumb-item>
+            </el-breadcrumb>
+          </div>
+          <div class="header-right">
+            <el-badge :value="3" class="message-badge">
+              <el-icon size="20"><bell /></el-icon>
+            </el-badge>
+            <el-dropdown @command="handleCommand">
+              <span class="user-info">
+                <el-avatar :size="32" src="https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png"></el-avatar>
+                <span>管理员</span>
+                <el-icon><arrow-down /></el-icon>
+              </span>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="profile">个人中心</el-dropdown-item>
+                  <el-dropdown-item command="settings">系统设置</el-dropdown-item>
+                  <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
+        </el-header>
+
+        <!-- 内容区域 -->
+        <el-main class="main-content">
+          <!-- 数据概览 -->
+          <div v-if="activeMenu === 'dashboard'" class="dashboard">
+            <el-row :gutter="20">
+              <el-col :span="6">
+                <el-card class="stat-card">
+                  <div class="stat-icon" style="background: #409EFF;">
+                    <el-icon size="40"><office-building /></el-icon>
+                  </div>
+                  <div class="stat-info">
+                    <div class="stat-value">{{ stats.companies }}</div>
+                    <div class="stat-label">合作企业</div>
+                  </div>
+                </el-card>
+              </el-col>
+              <el-col :span="6">
+                <el-card class="stat-card">
+                  <div class="stat-icon" style="background: #67C23A;">
+                    <el-icon size="40"><van /></el-icon>
+                  </div>
+                  <div class="stat-info">
+                    <div class="stat-value">{{ stats.vehicles }}</div>
+                    <div class="stat-label">运营车辆</div>
+                  </div>
+                </el-card>
+              </el-col>
+              <el-col :span="6">
+                <el-card class="stat-card">
+                  <div class="stat-icon" style="background: #E6A23C;">
+                    <el-icon size="40"><user /></el-icon>
+                  </div>
+                  <div class="stat-info">
+                    <div class="stat-value">{{ stats.drivers }}</div>
+                    <div class="stat-label">在职司机</div>
+                  </div>
+                </el-card>
+              </el-col>
+              <el-col :span="6">
+                <el-card class="stat-card">
+                  <div class="stat-icon" style="background: #F56C6C;">
+                    <el-icon size="40"><guide /></el-icon>
+                  </div>
+                  <div class="stat-info">
+                    <div class="stat-value">¥{{ stats.revenue }}</div>
+                    <div class="stat-label">本月收入</div>
+                  </div>
+                </el-card>
+              </el-col>
+            </el-row>
+
+            <el-row :gutter="20" style="margin-top: 20px;">
+              <el-col :span="12">
+                <el-card>
+                  <template #header>
+                    <span>今日预订情况</span>
+                  </template>
+                  <div class="today-stats">
+                    <div class="today-item">
+                      <div class="today-value">{{ todayStats.total }}</div>
+                      <div class="today-label">总订单</div>
+                    </div>
+                    <div class="today-item">
+                      <div class="today-value">{{ todayStats.confirmed }}</div>
+                      <div class="today-label">已确认</div>
+                    </div>
+                    <div class="today-item">
+                      <div class="today-value">{{ todayStats.inProgress }}</div>
+                      <div class="today-label">进行中</div>
+                    </div>
+                    <div class="today-item">
+                      <div class="today-value">{{ todayStats.completed }}</div>
+                      <div class="today-label">已完成</div>
+                    </div>
+                  </div>
+                </el-card>
+              </el-col>
+              <el-col :span="12">
+                <el-card>
+                  <template #header>
+                    <span>旅游包车订单</span>
+                  </template>
+                  <div class="tour-stats">
+                    <div class="tour-item">
+                      <div class="tour-value">{{ tourStats.total }}</div>
+                      <div class="tour-label">总订单</div>
+                    </div>
+                    <div class="tour-item">
+                      <div class="tour-value">{{ tourStats.pending }}</div>
+                      <div class="tour-label">待确认</div>
+                    </div>
+                    <div class="tour-item">
+                      <div class="tour-value">{{ tourStats.confirmed }}</div>
+                      <div class="tour-label">已确认</div>
+                    </div>
+                    <div class="tour-item">
+                      <div class="tour-value">¥{{ tourStats.revenue }}</div>
+                      <div class="tour-label">总收入</div>
+                    </div>
+                  </div>
+                </el-card>
+              </el-col>
+            </el-row>
+          </div>
+
+          <!-- 企业列表 -->
+          <div v-else-if="activeMenu === 'companies'" class="companies-page">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <span>企业列表</span>
+                  <el-button type="primary" @click="showAddCompanyDialog">添加企业</el-button>
+                </div>
+              </template>
+              <el-table :data="companies" style="width: 100%">
+                <el-table-column prop="id" label="ID" width="60"></el-table-column>
+                <el-table-column prop="name" label="企业名称"></el-table-column>
+                <el-table-column prop="contact" label="联系人"></el-table-column>
+                <el-table-column prop="phone" label="联系电话"></el-table-column>
+                <el-table-column prop="employeeCount" label="员工数" width="100"></el-table-column>
+                <el-table-column prop="status" label="状态" width="100">
+                  <template #default="scope">
+                    <el-tag :type="scope.row.status === 'active' ? 'success' : 'info'">
+                      {{ scope.row.status === 'active' ? '正常' : '停用' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="180">
+                  <template #default="scope">
+                    <el-button size="small" @click="editCompany(scope.row)">编辑</el-button>
+                    <el-button size="small" type="danger" @click="deleteCompany(scope.row)">删除</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-card>
+          </div>
+
+          <!-- 旅游包车订单 -->
+          <div v-else-if="activeMenu === 'tours'" class="tours-page">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <span>旅游包车订单</span>
+                  <div>
+                    <el-select v-model="tourFilter.status" placeholder="订单状态" style="width: 120px; margin-right: 10px;">
+                      <el-option label="全部" value=""></el-option>
+                      <el-option label="待确认" value="pending"></el-option>
+                      <el-option label="已确认" value="confirmed"></el-option>
+                      <el-option label="已付款" value="paid"></el-option>
+                      <el-option label="已完成" value="completed"></el-option>
+                    </el-select>
+                    <el-button type="primary" @click="fetchTours">查询</el-button>
+                  </div>
+                </div>
+              </template>
+              <el-table :data="tours" style="width: 100%">
+                <el-table-column prop="id" label="订单号" width="80"></el-table-column>
+                <el-table-column prop="customerName" label="客户姓名"></el-table-column>
+                <el-table-column prop="customerPhone" label="联系电话"></el-table-column>
+                <el-table-column label="行程">
+                  <template #default="scope">
+                    {{ scope.row.startPoint.name }} → {{ scope.row.endPoint.name }}
+                  </template>
+                </el-table-column>
+                <el-table-column prop="startDate" label="出发日期" width="120"></el-table-column>
+                <el-table-column prop="vehicleType" label="车型" width="100"></el-table-column>
+                <el-table-column prop="passengerCount" label="人数" width="80"></el-table-column>
+                <el-table-column prop="totalPrice" label="总价" width="100">
+                  <template #default="scope">
+                    ¥{{ scope.row.totalPrice }}
+                  </template>
+                </el-table-column>
+                <el-table-column prop="status" label="状态" width="100">
+                  <template #default="scope">
+                    <el-tag :type="getTourStatusType(scope.row.status)">
+                      {{ getTourStatusText(scope.row.status) }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="200">
+                  <template #default="scope">
+                    <el-button size="small" @click="viewTourDetail(scope.row)">详情</el-button>
+                    <el-button v-if="scope.row.status === 'pending'" size="small" type="success" @click="confirmTour(scope.row)">确认</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </el-card>
+          </div>
+
+          <!-- 其他页面占位 -->
+          <div v-else class="placeholder">
+            <el-empty description="功能开发中..." />
+          </div>
+        </el-main>
+      </el-container>
+    </el-container>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

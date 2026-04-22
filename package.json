@@ -1,0 +1,31 @@
+{
+  "name": "shuttle-bus-platform",
+  "version": "1.0.0",
+  "description": "企业通勤班车 & 旅游包车服务平台",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "build": "npm run build:client",
+    "build:client": "cd client && npm run build"
+  },
+  "keywords": ["shuttle", "bus", "enterprise", "transportation", "tour"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^7.5.0",
+    "socket.io": "^4.7.2",
+    "multer": "^1.4.5-lts.1",
+    "axios": "^1.5.0",
+    "moment": "^2.29.4",
+    "uuid": "^9.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
